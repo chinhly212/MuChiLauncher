@@ -26,6 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -126,10 +127,44 @@ private fun openApp(context:Context,pkg:String) { runCatching { context.packageM
         Text(label,color=Color.White,fontSize=10.sp)
     }
 }
+/**
+ * Every installed app passes through the same icon treatment. A future hand-drawn
+ * icon override can replace the source bitmap by package name, while unknown apps
+ * still receive the exact same glass frame, crop, highlight and shadow treatment.
+ */
 @Composable private fun AppBadge(app:LaunchApp,modifier:Modifier=Modifier,onClick:()->Unit) {
-    Box(modifier.background(Brush.linearGradient(listOf(Color.White.copy(.28f),Color.White.copy(.08f),Color(0x33F8B49B))),RoundedCornerShape(20.dp))
-        .border(1.dp,Color.White.copy(.38f),RoundedCornerShape(20.dp)).clickable(onClick=onClick),contentAlignment=Alignment.Center) {
-        Image(BitmapPainter(app.icon.toBitmap().asImageBitmap()),contentDescription=app.name,modifier=Modifier.size(38.dp))
+    val shape = RoundedCornerShape(19.dp)
+    Box(
+        modifier
+            .background(
+                Brush.linearGradient(listOf(Color.White.copy(.30f), Color.White.copy(.10f), Color(0x44F3B7A0))),
+                shape
+            )
+            .border(1.dp, Color.White.copy(.42f), shape)
+            .clickable(onClick=onClick),
+        contentAlignment=Alignment.Center
+    ) {
+        // Normalize legacy square icons and adaptive icons to one consistent silhouette.
+        Image(
+            BitmapPainter(app.icon.toBitmap().asImageBitmap()),
+            contentDescription=app.name,
+            modifier=Modifier
+                .padding(7.dp)
+                .fillMaxSize()
+                .clip(RoundedCornerShape(13.dp))
+        )
+        // Thin glass sheen is applied to every icon, not only a short whitelist.
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(1.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(.17f), Color.Transparent, Color.Black.copy(.035f))
+                    ),
+                    RoundedCornerShape(18.dp)
+                )
+        )
     }
 }
 private fun Drawable.toBitmap():Bitmap {
