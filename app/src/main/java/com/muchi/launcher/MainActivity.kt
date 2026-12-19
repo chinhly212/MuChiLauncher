@@ -132,37 +132,84 @@ private fun openApp(context:Context,pkg:String) { runCatching { context.packageM
  * icon override can replace the source bitmap by package name, while unknown apps
  * still receive the exact same glass frame, crop, highlight and shadow treatment.
  */
+private data class IconTheme(val accent: Color, val secondary: Color)
+
+private fun iconTheme(app: LaunchApp): IconTheme {
+    val key = (app.packageName + " " + app.name).lowercase()
+    return when {
+        "tiktok" in key -> IconTheme(Color(0xFF111827), Color(0xFF25F4EE))
+        "facebook" in key -> IconTheme(Color(0xFF1877F2), Color(0xFF8AB8FF))
+        "messenger" in key -> IconTheme(Color(0xFF0866FF), Color(0xFFB65CFF))
+        "instagram" in key -> IconTheme(Color(0xFFE1306C), Color(0xFFFFB347))
+        "whatsapp" in key -> IconTheme(Color(0xFF128C7E), Color(0xFF65E6A7))
+        "zalo" in key -> IconTheme(Color(0xFF087CDE), Color(0xFF65D5FF))
+        "telegram" in key -> IconTheme(Color(0xFF229ED9), Color(0xFF9BE7FF))
+        "discord" in key -> IconTheme(Color(0xFF5865F2), Color(0xFF9EA8FF))
+        "youtube" in key -> IconTheme(Color(0xFFFF0033), Color(0xFFFF8A8A))
+        "chrome" in key -> IconTheme(Color(0xFF4285F4), Color(0xFFFFD166))
+        "gmail" in key -> IconTheme(Color(0xFFEA4335), Color(0xFFFFB4A9))
+        "spotify" in key -> IconTheme(Color(0xFF1DB954), Color(0xFF9BE7B0))
+        "netflix" in key -> IconTheme(Color(0xFFE50914), Color(0xFFFF777D))
+        "google photos" in key || "photos" in key -> IconTheme(Color(0xFF4285F4), Color(0xFF80D8C8))
+        "camera" in key -> IconTheme(Color(0xFF475569), Color(0xFFCBD5E1))
+        "setting" in key -> IconTheme(Color(0xFF64748B), Color(0xFFE2E8F0))
+        "phone" in key || "dialer" in key -> IconTheme(Color(0xFF16A36A), Color(0xFF9AE6B4))
+        else -> {
+            // Stable per-package accent so newly installed apps also receive a designed tile.
+            val palette = listOf(
+                Color(0xFF64748B), Color(0xFF0F9D9A), Color(0xFF6574CD),
+                Color(0xFFB779A8), Color(0xFFB77935), Color(0xFF438B9A),
+                Color(0xFF758B55), Color(0xFF8B70B5)
+            )
+            val index = (app.packageName.hashCode() and 0x7fffffff) % palette.size
+            IconTheme(palette[index], Color.White.copy(.78f))
+        }
+    }
+}
+
+/**
+ * Universal icon renderer: every launcher app receives a themed glass tile.
+ * Known apps get a matching accent; unknown/new apps get a stable package-derived
+ * accent while retaining their original logo for instant recognition.
+ */
 @Composable private fun AppBadge(app:LaunchApp,modifier:Modifier=Modifier,onClick:()->Unit) {
-    val shape = RoundedCornerShape(19.dp)
+    val shape = RoundedCornerShape(20.dp)
+    val theme = remember(app.packageName, app.name) { iconTheme(app) }
     Box(
         modifier
             .background(
-                Brush.linearGradient(listOf(Color.White.copy(.30f), Color.White.copy(.10f), Color(0x44F3B7A0))),
+                Brush.linearGradient(
+                    listOf(theme.accent.copy(.54f), Color.White.copy(.15f), theme.secondary.copy(.20f))
+                ),
                 shape
             )
-            .border(1.dp, Color.White.copy(.42f), shape)
+            .border(1.dp, Color.White.copy(.48f), shape)
             .clickable(onClick=onClick),
         contentAlignment=Alignment.Center
     ) {
-        // Normalize legacy square icons and adaptive icons to one consistent silhouette.
-        Image(
-            BitmapPainter(app.icon.toBitmap().asImageBitmap()),
-            contentDescription=app.name,
-            modifier=Modifier
-                .padding(7.dp)
-                .fillMaxSize()
-                .clip(RoundedCornerShape(13.dp))
-        )
-        // Thin glass sheen is applied to every icon, not only a short whitelist.
+        // Frosted inner plate keeps icons from different vendors visually consistent.
         Box(
-            Modifier
-                .matchParentSize()
-                .padding(1.dp)
+            Modifier.fillMaxSize(.82f)
+                .background(
+                    Brush.linearGradient(listOf(Color.White.copy(.22f), Color.White.copy(.07f))),
+                    RoundedCornerShape(15.dp)
+                )
+                .border(1.dp, Color.White.copy(.22f), RoundedCornerShape(15.dp)),
+            contentAlignment=Alignment.Center
+        ) {
+            Image(
+                BitmapPainter(app.icon.toBitmap().asImageBitmap()),
+                contentDescription=app.name,
+                modifier=Modifier.fillMaxSize(.76f).clip(RoundedCornerShape(11.dp))
+            )
+        }
+        Box(
+            Modifier.matchParentSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.White.copy(.17f), Color.Transparent, Color.Black.copy(.035f))
+                        listOf(Color.White.copy(.19f), Color.Transparent, Color.Black.copy(.045f))
                     ),
-                    RoundedCornerShape(18.dp)
+                    shape
                 )
         )
     }
